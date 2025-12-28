@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第一冊第十六課 - 租房學習</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --secondary: #f39c12;
+            --bg: #f5f7fa;
+            --card-bg: #ffffff;
+            --text: #333;
+        }
+
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            background-color: var(--primary);
+            color: white;
+            width: 100%;
+            text-align: center;
+            padding: 1.5rem 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .container {
+            width: 90%;
+            max-width: 600px;
+            margin-top: 20px;
+            padding-bottom: 40px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: 0.3s;
+            font-weight: bold;
+        }
+
+        .btn-mode {
+            background-color: white;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+
+        .btn-mode.active {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        /* Flashcard Styles */
+        #flashcard-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .card {
+            width: 100%;
+            height: 280px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            border-radius: 20px;
+        }
+
+        .card.is-flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 25px;
+            box-sizing: border-box;
+            border-radius: 20px;
+            background: var(--card-bg);
+        }
+
+        .card-front {
+            font-size: 44px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            font-size: 20px;
+            line-height: 1.7;
+            background-color: #fff9f0;
+            color: #444;
+        }
+
+        .card-controls {
+            margin-top: 25px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        /* Quiz Styles */
+        #quiz-section {
+            display: none;
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+
+        .quiz-question {
+            font-size: 20px;
+            margin-bottom: 25px;
+            line-height: 1.6;
+            min-height: 60px;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background: #f8f9fa;
+            border: 2px solid #eee;
+            text-align: left;
+            padding: 18px;
+            border-radius: 12px;
+            font-size: 18px;
+        }
+
+        .option-btn:active {
+            background: #e9ecef;
+            transform: scale(0.98);
+        }
+
+        .score-board {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--secondary);
+        }
+
+        #quiz-result {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>第一冊 第十六課</h1>
+</header>
+
+<div class="container">
+    <div class="nav-buttons">
+        <button id="btn-flash" class="btn-mode active" onclick="showMode('flash')">單字閃卡</button>
+        <button id="btn-quiz" class="btn-mode" onclick="showMode('quiz')">測驗模式</button>
+    </div>
+
+    <div id="flashcard-section">
+        <div class="card" onclick="this.classList.toggle('is-flipped')">
+            <div class="card-inner">
+                <div class="card-front" id="flash-word">載入中...</div>
+                <div class="card-back" id="flash-example">例句載入中...</div>
+            </div>
+        </div>
+        <div class="card-controls">
+            <button onclick="prevCard()" style="background:#eee; color:#666">上一個</button>
+            <span id="card-index" style="font-weight:bold;">1 / 47</span>
+            <button onclick="nextCard()" style="background:var(--primary); color:white;">下一個</button>
+        </div>
+    </div>
+
+    <div id="quiz-section">
+        <div class="score-board">目前分數: <span id="current-score">0</span> / 100</div>
+        <div id="quiz-content">
+            <div class="quiz-question" id="quiz-q">題目載入中...</div>
+            <div class="options-grid" id="quiz-options"></div>
+        </div>
+        <div id="quiz-result">
+            <h2 style="color:var(--secondary); font-size: 32px;">恭喜完成！🎉</h2>
+            <p style="font-size: 18px;">你得到了 100 分！</p>
+            <button onclick="resetQuiz()" style="background:var(--primary); color:white; margin-top:20px;">再玩一次</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 完整的 47 個生詞與修正後的例句
+    const data = [
+        {w:"租", s:"我打算在學校附近（ ）一個房間，這樣上課比較方便。"},
+        {w:"公寓", s:"這棟（ ）有一部電梯，所以搬重物的時候不會太累。"},
+        {w:"房東", s:"我的（ ）人很好，常常送水果給房客吃。"},
+        {w:"出來", s:"外面的天氣非常好，你要不要（ ）走一走？"},
+        {w:"陪", s:"我對這裡的路不熟，你下午可以（ ）我去買東西嗎？"},
+        {w:"層", s:"我住在這棟大樓的第五（ ），從窗戶看出去風景很好。"},
+        {w:"出租", s:"這間房子正在（ ），每個月的房租是一萬塊。"},
+        {w:"上去", s:"你要先走樓梯（ ）二樓，才能看到我們要租的房間。"},
+        {w:"臥室", s:"這間（ ）很大，不但可以放兩張床，也可以放兩張書桌。"},
+        {w:"書桌", s:"我每天晚上都會坐在（ ）前面練習寫中文。"},
+        {w:"書架", s:"我的書太多了，我需要買一個新的（ ）來放這些書。"},
+        {w:"書房", s:"爸爸正在（ ）裡面看書，我們進去的時候要安靜一點。"},
+        {w:"衣櫃", s:"這件衣服太長了，沒辦法放進去那個小小的（ ）裡。"},
+        {w:"掛", s:"這些衣服比較長，你可以（ ）在衣櫃裡。"},
+        {w:"冰箱", s:"天氣很熱，請幫我把這瓶牛奶放進（ ）裡冰起來。"},
+        {w:"洗衣機", s:"這台（ ）的聲音很大，所以請不要在半夜洗衣服。"},
+        {w:"那邊", s:"超市就在（ ），走路過去只要五分鐘，非常近。"},
+        {w:"看起來", s:"這間客廳有很多窗戶，所以（ ）非常好。"},
+        {w:"起來", s:"這件衣服穿（ ）非常舒服，我很喜歡。"},
+        {w:"便利商店", s:"我家樓下就有一家（ ），買東西吃非常方便。"},
+        {w:"便利", s:"這間公寓附近的交通很（ ），有捷運也有很多公車。"},
+        {w:"替", s:"如果你現在沒有時間，我可以（ ）去郵局寄這封信。"},
+        {w:"裝", s:"房東幫我的房間（ ）了一台新的冷氣，夏天就不熱了。"},
+        {w:"費用", s:"除了房租以外，我們每兩個月還要付網路跟水電的（ ）。"},
+        {w:"聽起來", s:"這間房子的環境（ ）不錯，我們明天下午去看看吧。"},
+        {w:"房租", s:"這間房間的（ ）太貴了，我可能沒辦法每個月付這麼多。"},
+        {w:"包括", s:"請問每個月的房租，有沒有（ ）網路和水費的費用？"},
+        {w:"水費", s:"我們家每個月的（ ）很便宜，因為我們用的水不多。"},
+        {w:"電費", s:"夏天一直開冷氣的話，每個月要付的（ ）會非常高。"},
+        {w:"電", s:"這台電腦沒有（ ）了，我沒辦法做功課。"},
+        {w:"押金", s:"簽約的時候，要先給房東兩個月的（ ）。"},
+        {w:"討論", s:"我需要跟我的家人（ ）一下，才能決定要不要租這間房間。"},
+        {w:"一會兒", s:"請你在客廳等（ ），房東馬上就會拿鑰匙過來了。"},
+        {w:"這邊", s:"（ ）的環境很安靜，沒有住在夜市旁邊那麼吵。"},
+        {w:"獎學金", s:"我讀書是因為要拿（ ），因為我父母每個月給我的生活費不多。"},
+        {w:"剩", s:"我的錢包裡只（ ）一百塊，沒辦法請你吃這麼貴的晚餐。"},
+        {w:"滿意", s:"我對這間房子的環境很（ ），所以我想今天就簽約。"},
+        {w:"留學生", s:"這棟公寓住著很多外國（ ），大家都是好人。"},
+        {w:"留學", s:"我明年打算去中國（ ）一年，這樣我的中文會進步得更快。"},
+        {w:"好幾", s:"我已經找房找了（ ）天，但是還沒看到喜歡的房間。"},
+        {w:"願意", s:"如果房租可以再便宜一點，我（ ）馬上租這間房. "},
+        {w:"簽約", s:"如果你決定要租這棟公寓，我們明天下午就見面（ ）。"},
+        {w:"過來", s:"如果你有時間的話，歡迎（ ）我的新家參觀一下。"},
+        {w:"過去", s:"那間銀行就在馬路的對面，你現在走（ ）只要兩分鐘。"},
+        {w:"護照", s:"在國外租房子的時候，你需要帶你的（ ）去給房東看。"},
+        {w:"鑰匙", s:"我出門的時候忘記帶（ ）了，現在進不去自己的家。"},
+        {w:"搬", s:"我下個星期六要（ ）家，你可以來幫我搬一些重物嗎？"}
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+    let quizPool = [];
+
+    // 初始化閃卡
+    function initFlashcard() {
+        document.querySelector('.card').classList.remove('is-flipped');
+        document.getElementById('flash-word').innerText = data[currentIdx].w;
+        // 將例句中的（ ）替換為完整的生詞顯示在卡片背面
+        const fullSentence = data[currentIdx].s.replace('（ ）', `【${data[currentIdx].w}】`);
+        document.getElementById('flash-example').innerText = fullSentence;
+        document.getElementById('card-index').innerText = `${currentIdx + 1} / ${data.length}`;
+    }
+
+    function nextCard() {
+        currentIdx = (currentIdx + 1) % data.length;
+        initFlashcard();
+    }
+
+    function prevCard() {
+        currentIdx = (currentIdx - 1 + data.length) % data.length;
+        initFlashcard();
+    }
+
+    // 切換模式
+    function showMode(mode) {
+        document.getElementById('btn-flash').classList.toggle('active', mode === 'flash');
+        document.getElementById('btn-quiz').classList.toggle('active', mode === 'quiz');
+        document.getElementById('flashcard-section').style.display = mode === 'flash' ? 'flex' : 'none';
+        document.getElementById('quiz-section').style.display = mode === 'quiz' ? 'block' : 'none';
+        if(mode === 'quiz') resetQuiz();
+    }
+
+    // 測驗邏輯
+    function resetQuiz() {
+        score = 0;
+        document.getElementById('current-score').innerText = score;
+        document.getElementById('quiz-content').style.display = 'block';
+        document.getElementById('quiz-result').style.display = 'none';
+        quizPool = [...data].sort(() => Math.random() - 0.5); // 洗牌題目
+        nextQuestion();
+    }
+
+    function nextQuestion() {
+        if (score >= 100 || quizPool.length === 0) {
+            document.getElementById('quiz-content').style.display = 'none';
+            document.getElementById('quiz-result').style.display = 'block';
+            return;
+        }
+
+        const currentQ = quizPool.pop();
+        document.getElementById('quiz-q').innerText = currentQ.s;
+        
+        // 產生四個選項（1個正確 + 3個隨機錯誤）
+        let options = [currentQ.w];
+        while(options.length < 4) {
+            let randomW = data[Math.floor(Math.random() * data.length)].w;
+            if(!options.includes(randomW)) options.push(randomW);
+        }
+        options.sort(() => Math.random() - 0.5); // 選項洗牌
+
+        const optionsHtml = options.map(opt => 
+            `<button class="option-btn" onclick="checkAnswer('${opt}', '${currentQ.w}')">${opt}</button>`
+        ).join('');
+        document.getElementById('quiz-options').innerHTML = optionsHtml;
+    }
+
+    function checkAnswer(selected, correct) {
+        if(selected === correct) {
+            score += 5;
+            document.getElementById('current-score').innerText = score;
+            if(score < 100) {
+                nextQuestion();
+            } else {
+                document.getElementById('quiz-content').style.display = 'none';
+                document.getElementById('quiz-result').style.display = 'block';
+            }
+        } else {
+            alert("答錯了！請再看一次句子喔！");
+        }
+    }
+
+    // 初始化啟動
+    initFlashcard();
+</script>
+
+</body>
+</html>
